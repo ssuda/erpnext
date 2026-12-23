@@ -31,6 +31,21 @@ from erpnext.tests.utils import ERPNextTestSuite, get_query_texts
 
 
 class TestStockLedgerEntry(ERPNextTestSuite, StockTestMixin):
+	def test_empty_string_stock_frozen_upto_does_not_block_entry(self):
+		from erpnext.stock.doctype.stock_ledger_entry.stock_ledger_entry import check_stock_frozen_date
+
+		fields = ["stock_frozen_upto", "stock_frozen_upto_days", "stock_auth_role"]
+		original = {field: frappe.db.get_single_value("Stock Settings", field) for field in fields}
+		self.addCleanup(frappe.db.set_single_value, "Stock Settings", original)
+
+		frappe.db.set_single_value(
+			"Stock Settings", {"stock_frozen_upto": "", "stock_frozen_upto_days": 0, "stock_auth_role": ""}
+		)
+		frappe.clear_document_cache("Stock Settings", "Stock Settings")
+
+		# Should not raise TypeError when stock_frozen_upto is empty string
+		check_stock_frozen_date(today())
+
 	@ERPNextTestSuite.change_settings("Stock Settings", {"allow_negative_stock": 0})
 	def test_fifo_rate_survives_a_balance_below_qty_precision(self):
 		frappe.get_doc({"doctype": "UOM", "uom_name": "_Test Third"}).insert(ignore_if_duplicate=True)

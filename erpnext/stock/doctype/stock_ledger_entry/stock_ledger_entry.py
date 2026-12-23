@@ -479,9 +479,10 @@ def on_doctype_update():
 def check_stock_frozen_date(posting_date):
 	stock_settings = frappe.get_cached_doc("Stock Settings")
 
-	if stock_settings.stock_frozen_upto:
+	stock_frozen_upto = stock_settings.stock_frozen_upto
+	if stock_frozen_upto and getdate(stock_frozen_upto):
 		if (
-			getdate(posting_date) <= getdate(stock_settings.stock_frozen_upto)
+			getdate(posting_date) <= getdate(stock_frozen_upto)
 			and stock_settings.stock_auth_role not in frappe.get_roles()
 		):
 			throw_stock_freeze_error(
